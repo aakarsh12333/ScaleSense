@@ -1,4 +1,4 @@
-from scalesense.config import AppConfig, DEFAULT_CONFIG
+from scalesense.config import DEFAULT_CONFIG, AppConfig
 
 
 def test_default_application_name():
