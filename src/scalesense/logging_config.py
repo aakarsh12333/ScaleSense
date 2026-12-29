@@ -1,8 +1,50 @@
 
-"""Logging configuration for ScaleSense AI."""
+"""Structured logging configuration for ScaleSense AI."""
 
+import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
+
+
+class StructuredLogFormatter(logging.Formatter):
+    """Format log records as structured JSON."""
+
+    FIELDS = (
+        "event",
+        "stage",
+        "duration_seconds",
+        "n_samples",
+        "n_features",
+        "n_scaler_groups",
+        "method",
+        "feature_names",
+        "error_type",
+    )
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "timestamp": datetime.fromtimestamp(
+                record.created,
+                tz=timezone.utc,
+            ).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+
+        for field in self.FIELDS:
+            if hasattr(record, field):
+                payload[field] = getattr(record, field)
+
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
+
+        return json.dumps(
+            payload,
+            ensure_ascii=False,
+            default=str,
+        )
 
 
 def configure_logging(
@@ -15,14 +57,14 @@ def configure_logging(
     logger.setLevel(level)
     logger.propagate = False
 
-    formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-    )
+    formatter = StructuredLogFormatter()
 
     if not logger.handlers:
         console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
         logger.addHandler(console_handler)
+
+    for handler in logger.handlers:
+        handler.setFormatter(formatter)
 
     if log_file is not None:
         path = Path(log_file)

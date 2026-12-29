@@ -1,6 +1,8 @@
 """Intelligent feature scaling pipeline for ScaleSense."""
 
+import logging
 from dataclasses import dataclass
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -11,7 +13,11 @@ from scalesense.intelligence.decision_engine import recommend_scaling
 from scalesense.intelligence.models import DecisionReport
 from scalesense.intelligence.pipeline_models import (
     ExecutionReport,
+    FeatureDecisionTrace,
+    PipelineDiagnostics,
     ScalerExecution,
+    ScalerTiming,
+    StageTiming,
 )
 from scalesense.scaling.exceptions import (
     InvalidScalingInputError,
@@ -20,7 +26,7 @@ from scalesense.scaling.exceptions import (
 from scalesense.scaling.models import ScalingConfig, ScalingMethod
 from scalesense.scaling.scalers import create_scaler
 
-
+logger = logging.getLogger(__name__)
 @dataclass(frozen=True, slots=True)
 class IntelligentScalingOutput:
     """Output containing transformed data and execution metadata."""
@@ -28,7 +34,7 @@ class IntelligentScalingOutput:
     data: pd.DataFrame
     report: DecisionReport
     execution_report: ExecutionReport
-
+    diagnostics: PipelineDiagnostics
 
 class IntelligentScalingPipeline:
     """Automatically recommend and apply feature-specific scalers."""
@@ -45,19 +51,18 @@ class IntelligentScalingPipeline:
         if outlier_method not in ("iqr", "zscore"):
             raise InvalidScalingInputError("outlier_method must be 'iqr' or 'zscore'.")
 
-        if threshold is not None:
-            if (
-                isinstance(threshold, (bool, np.bool_))
-                or not isinstance(
-                    threshold,
-                    (int, float, np.integer, np.floating),
-                )
-                or not np.isfinite(threshold)
-                or threshold <= 0
-            ):
-                raise InvalidScalingInputError(
-                    "threshold must be a finite positive number."
-                )
+        if threshold is not None and (
+            isinstance(threshold, (bool, np.bool_))
+            or not isinstance(
+                threshold,
+                (int, float, np.integer, np.floating),
+            )
+            or not np.isfinite(threshold)
+            or threshold <= 0
+        ):
+            raise InvalidScalingInputError(
+                "threshold must be a finite positive number."
+            )
 
         self._feature_range = self._validate_range(
             feature_range,
@@ -82,6 +87,11 @@ class IntelligentScalingPipeline:
 
         self._feature_names: tuple[str, ...] | None = None
         self._report: DecisionReport | None = None
+        self._fit_n_samples: int | None = None
+        self._fit_duration_seconds: float = 0.0
+        self._fit_stage_timings: tuple[StageTiming, ...] = ()
+        self._fit_scaler_timings: tuple[ScalerTiming, ...] = ()
+        self._decision_traces: tuple[FeatureDecisionTrace, ...] = ()
 
     @staticmethod
     def _validate_range(
@@ -254,12 +264,20 @@ class IntelligentScalingPipeline:
         self._validate_data(data)
 
         feature_names = tuple(data.columns)
+        fit_start = perf_counter()
+        stage_timings: list[StageTiming] = []
+        scaler_fit_timings: list[ScalerTiming] = []
+        failing_stage = "analysis"
 
         try:
+            analysis_start = perf_counter()
             report = recommend_scaling(
                 data,
                 method=self._outlier_method,
                 threshold=self._threshold,
+            )
+            stage_timings.append(
+                StageTiming("analysis", perf_counter() - analysis_start)
             )
 
             feature_groups = self._group_recommendations(
@@ -271,6 +289,7 @@ class IntelligentScalingPipeline:
             fitted_configs: dict[ScalingMethod, ScalingConfig] = {}
 
             for method, features in feature_groups.items():
+                failing_stage = f"fit_scaler:{method.value}"
                 config = ScalingConfig(
                     method=method,
                     feature_range=self._feature_range,
@@ -281,12 +300,47 @@ class IntelligentScalingPipeline:
 
                 feature_data = data.loc[:, list(features)].to_numpy(dtype=np.float64)
 
+                scaler_start = perf_counter()
                 scaler.fit(feature_data)
+                scaler_duration = perf_counter() - scaler_start
 
                 fitted_scalers[method] = scaler
                 fitted_configs[method] = config
+                scaler_fit_timings.append(
+                    ScalerTiming(
+                        phase="fit",
+                        method=method,
+                        feature_names=features,
+                        duration_seconds=scaler_duration,
+                    )
+                )
+                stage_timings.append(
+                    StageTiming(failing_stage, scaler_duration)
+                )
 
-        except ScalingExecutionError:
+            recommendations = {
+                recommendation.feature_name: recommendation
+                for recommendation in report.recommendations
+            }
+            decision_traces = tuple(
+                FeatureDecisionTrace(
+                    feature_name=feature_name,
+                    method=recommendations[feature_name].method,
+                    confidence=recommendations[feature_name].confidence,
+                    reasons=recommendations[feature_name].reasons,
+                )
+                for feature_name in feature_names
+            )
+
+        except ScalingExecutionError as error:
+            logger.error(
+                "pipeline_stage_failed",
+                extra={
+                    "event": "pipeline_stage_failed",
+                    "stage": failing_stage,
+                    "error_type": type(error).__name__,
+                },
+            )
             raise
 
         except (
@@ -295,15 +349,41 @@ class IntelligentScalingPipeline:
             FloatingPointError,
             OverflowError,
         ) as error:
+            logger.error(
+                "pipeline_stage_failed",
+                extra={
+                    "event": "pipeline_stage_failed",
+                    "stage": failing_stage,
+                    "error_type": type(error).__name__,
+                },
+            )
             raise ScalingExecutionError(f"Pipeline fitting failed: {error}") from error
 
         # A failed refit therefore preserves the previous working state.
 
+        fit_duration = perf_counter() - fit_start
         self._scalers = fitted_scalers
         self._configs = fitted_configs
         self._feature_groups = feature_groups
         self._feature_names = feature_names
         self._report = report
+        self._fit_n_samples = len(data)
+        self._fit_duration_seconds = fit_duration
+        self._fit_stage_timings = tuple(stage_timings)
+        self._fit_scaler_timings = tuple(scaler_fit_timings)
+        self._decision_traces = decision_traces
+
+        logger.info(
+            "pipeline_fit_completed",
+            extra={
+                "event": "pipeline_fit_completed",
+                "stage": "fit",
+                "duration_seconds": fit_duration,
+                "n_samples": len(data),
+                "n_features": len(feature_names),
+                "n_scaler_groups": len(fitted_scalers),
+            },
+        )
 
         return self
 
@@ -329,6 +409,9 @@ class IntelligentScalingPipeline:
         }
 
         executions: list[ScalerExecution] = []
+        scaler_transform_timings: list[ScalerTiming] = []
+        transform_start = perf_counter()
+        failing_stage = "transform"
 
         try:
             for method, features in self._feature_groups.items():
@@ -337,10 +420,13 @@ class IntelligentScalingPipeline:
 
                 feature_values = data.loc[:, list(features)].to_numpy(dtype=np.float64)
 
+                failing_stage = f"transform_scaler:{method.value}"
+                scaler_start = perf_counter()
                 scaled_values = np.asarray(
                     scaler.transform(feature_values),
                     dtype=np.float64,
                 )
+                scaler_duration = perf_counter() - scaler_start
 
                 expected_shape = (len(data), len(features))
 
@@ -366,8 +452,24 @@ class IntelligentScalingPipeline:
                         config=config,
                     )
                 )
+                scaler_transform_timings.append(
+                    ScalerTiming(
+                        phase="transform",
+                        method=method,
+                        feature_names=features,
+                        duration_seconds=scaler_duration,
+                    )
+                )
 
-        except ScalingExecutionError:
+        except ScalingExecutionError as error:
+            logger.error(
+                "pipeline_stage_failed",
+                extra={
+                    "event": "pipeline_stage_failed",
+                    "stage": failing_stage,
+                    "error_type": type(error).__name__,
+                },
+            )
             raise
 
         except (
@@ -376,9 +478,19 @@ class IntelligentScalingPipeline:
             FloatingPointError,
             OverflowError,
         ) as error:
+            logger.error(
+                "pipeline_stage_failed",
+                extra={
+                    "event": "pipeline_stage_failed",
+                    "stage": failing_stage,
+                    "error_type": type(error).__name__,
+                },
+            )
             raise ScalingExecutionError(
                 f"Pipeline transformation failed: {error}"
             ) from error
+
+        transform_duration = perf_counter() - transform_start
 
         output = pd.DataFrame(
             transformed,
@@ -399,10 +511,41 @@ class IntelligentScalingPipeline:
             summary=summary,
         )
 
+        stage_timings = self._fit_stage_timings + (
+            StageTiming("transform", transform_duration),
+        )
+        diagnostics = PipelineDiagnostics(
+            feature_names=self._feature_names,
+            n_samples=len(data),
+            fit_n_samples=self._fit_n_samples or len(data),
+            decision_traces=self._decision_traces,
+            stage_timings=stage_timings,
+            scaler_timings=self._fit_scaler_timings
+            + tuple(scaler_transform_timings),
+            fit_duration_seconds=self._fit_duration_seconds,
+            transform_duration_seconds=transform_duration,
+            total_duration_seconds=(
+                self._fit_duration_seconds + transform_duration
+            ),
+        )
+
+        logger.info(
+            "pipeline_transform_completed",
+            extra={
+                "event": "pipeline_transform_completed",
+                "stage": "transform",
+                "duration_seconds": transform_duration,
+                "n_samples": len(data),
+                "n_features": len(self._feature_names),
+                "n_scaler_groups": len(executions),
+            },
+        )
+
         return IntelligentScalingOutput(
             data=output,
             report=self._report,
             execution_report=execution_report,
+            diagnostics=diagnostics,
         )
 
     def fit_transform(

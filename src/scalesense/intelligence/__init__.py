@@ -15,7 +15,11 @@ from scalesense.intelligence.pipeline import (
 )
 from scalesense.intelligence.pipeline_models import (
     ExecutionReport,
+    FeatureDecisionTrace,
+    PipelineDiagnostics,
     ScalerExecution,
+    ScalerTiming,
+    StageTiming,
 )
 
 __all__ = [
@@ -23,11 +27,15 @@ __all__ = [
     "DistributionType",
     "ExecutionReport",
     "FeatureAnalysis",
+    "FeatureDecisionTrace",
     "IntelligentScalingOutput",
     "IntelligentScalingPipeline",
     "OutlierSeverity",
+    "PipelineDiagnostics",
     "ScalerExecution",
+    "ScalerTiming",
     "ScalingRecommendation",
+    "StageTiming",
     "analyze_features",
     "recommend_scaling",
 ]
