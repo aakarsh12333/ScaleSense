@@ -290,6 +290,7 @@ class IntelligentScalingPipeline:
 
             for method, features in feature_groups.items():
                 failing_stage = f"fit_scaler:{method.value}"
+
                 config = ScalingConfig(
                     method=method,
                     feature_range=self._feature_range,
@@ -301,11 +302,14 @@ class IntelligentScalingPipeline:
                 feature_data = data.loc[:, list(features)].to_numpy(dtype=np.float64)
 
                 scaler_start = perf_counter()
+
                 scaler.fit(feature_data)
+
                 scaler_duration = perf_counter() - scaler_start
 
                 fitted_scalers[method] = scaler
                 fitted_configs[method] = config
+
                 scaler_fit_timings.append(
                     ScalerTiming(
                         phase="fit",
@@ -314,10 +318,10 @@ class IntelligentScalingPipeline:
                         duration_seconds=scaler_duration,
                     )
                 )
+
                 stage_timings.append(
                     StageTiming(failing_stage, scaler_duration)
                 )
-
             recommendations = {
                 recommendation.feature_name: recommendation
                 for recommendation in report.recommendations
@@ -418,14 +422,18 @@ class IntelligentScalingPipeline:
                 scaler = self._scalers[method]
                 config = self._configs[method]
 
-                feature_values = data.loc[:, list(features)].to_numpy(dtype=np.float64)
+                feature_data = data.loc[:, list(features)].to_numpy(
+                    dtype=np.float64
+                )
 
                 failing_stage = f"transform_scaler:{method.value}"
                 scaler_start = perf_counter()
+
                 scaled_values = np.asarray(
-                    scaler.transform(feature_values),
+                    scaler.transform(feature_data),
                     dtype=np.float64,
                 )
+
                 scaler_duration = perf_counter() - scaler_start
 
                 expected_shape = (len(data), len(features))
