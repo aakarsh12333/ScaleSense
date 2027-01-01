@@ -1,4 +1,3 @@
-
 """Tests for the intelligent scaling decision engine."""
 
 import pandas as pd
@@ -9,9 +8,11 @@ from scalesense.scaling.models import ScalingMethod
 
 
 def test_recommends_robust_scaler_for_outlier_heavy_feature():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14, 100],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [10, 11, 12, 13, 14, 100],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
@@ -23,49 +24,48 @@ def test_recommends_robust_scaler_for_outlier_heavy_feature():
 
 
 def test_recommends_maxabs_for_zero_heavy_feature():
-    dataframe = pd.DataFrame({
-        "sparse_feature": [0, 0, 0, 10, 20, 30],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "sparse_feature": [0, 0, 0, 10, 20, 30],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
-    assert (
-        report.recommendations[0].method
-        == ScalingMethod.MAXABS
-    )
+    assert report.recommendations[0].method == ScalingMethod.MAXABS
 
 
 def test_recommends_minmax_for_non_negative_feature():
-    dataframe = pd.DataFrame({
-        "age": [20, 25, 30, 35, 40],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, 25, 30, 35, 40],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
-    assert (
-        report.recommendations[0].method
-        == ScalingMethod.MINMAX
-    )
+    assert report.recommendations[0].method == ScalingMethod.MINMAX
 
 
 def test_recommends_standard_for_negative_values():
-    dataframe = pd.DataFrame({
-        "temperature": [-10, -5, 0, 5, 10],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "temperature": [-10, -5, 0, 5, 10],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
-    assert (
-        report.recommendations[0].method
-        == ScalingMethod.STANDARD
-    )
+    assert report.recommendations[0].method == ScalingMethod.STANDARD
 
 
 def test_recommendations_are_feature_specific():
-    dataframe = pd.DataFrame({
-        "age": [20, 25, 30, 35, 40],
-        "temperature": [-10, -5, 0, 5, 10],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, 25, 30, 35, 40],
+            "temperature": [-10, -5, 0, 5, 10],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
@@ -76,9 +76,11 @@ def test_recommendations_are_feature_specific():
 
 
 def test_report_contains_explanations():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [10, 11, 12, 13, 14],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
@@ -88,9 +90,11 @@ def test_report_contains_explanations():
 
 
 def test_report_contains_summary():
-    dataframe = pd.DataFrame({
-        "age": [20, 25, 30, 35, 40],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, 25, 30, 35, 40],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
@@ -98,9 +102,11 @@ def test_report_contains_summary():
 
 
 def test_no_numerical_features():
-    dataframe = pd.DataFrame({
-        "city": ["Delhi", "Mumbai", "Pune"],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "city": ["Delhi", "Mumbai", "Pune"],
+        }
+    )
 
     report = recommend_scaling(dataframe)
 
@@ -111,9 +117,11 @@ def test_no_numerical_features():
 
 @pytest.mark.parametrize("method", ["iqr", "zscore"])
 def test_supports_outlier_detection_methods(method):
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14, 100],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [10, 11, 12, 13, 14, 100],
+        }
+    )
 
     report = recommend_scaling(dataframe, method=method)
 

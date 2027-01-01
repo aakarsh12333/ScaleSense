@@ -1,4 +1,3 @@
-
 """Tests for the outlier detection engine."""
 
 import numpy as np
@@ -10,9 +9,7 @@ from scalesense.detection.exceptions import InvalidDetectionInputError
 
 
 def test_iqr_detects_outlier():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14, 100]
-    })
+    dataframe = pd.DataFrame({"score": [10, 11, 12, 13, 14, 100]})
 
     result = detect_outliers(dataframe)
 
@@ -24,9 +21,7 @@ def test_iqr_detects_outlier():
 
 
 def test_zscore_detects_outlier():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14, 100]
-    })
+    dataframe = pd.DataFrame({"score": [10, 11, 12, 13, 14, 100]})
 
     result = detect_outliers(
         dataframe,
@@ -38,9 +33,7 @@ def test_zscore_detects_outlier():
 
 
 def test_no_outliers():
-    dataframe = pd.DataFrame({
-        "score": [10, 10, 10, 10]
-    })
+    dataframe = pd.DataFrame({"score": [10, 10, 10, 10]})
 
     result = detect_outliers(dataframe)
 
@@ -48,11 +41,13 @@ def test_no_outliers():
 
 
 def test_multiple_numeric_columns():
-    dataframe = pd.DataFrame({
-        "age": [20, 21, 22, 23, 100],
-        "salary": [1000, 1100, 1200, 1300, 10000],
-        "city": ["A", "B", "C", "D", "E"],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, 21, 22, 23, 100],
+            "salary": [1000, 1100, 1200, 1300, 10000],
+            "city": ["A", "B", "C", "D", "E"],
+        }
+    )
 
     result = detect_outliers(dataframe)
 
@@ -61,9 +56,7 @@ def test_multiple_numeric_columns():
 
 
 def test_missing_values_are_skipped():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, np.nan, 12, 13]
-    })
+    dataframe = pd.DataFrame({"score": [10, 11, np.nan, 12, 13]})
 
     result = detect_outliers(dataframe)
 
@@ -72,9 +65,7 @@ def test_missing_values_are_skipped():
 
 
 def test_infinite_values_are_skipped():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, np.inf, 12, -np.inf]
-    })
+    dataframe = pd.DataFrame({"score": [10, 11, np.inf, 12, -np.inf]})
 
     result = detect_outliers(dataframe)
 
@@ -83,9 +74,7 @@ def test_infinite_values_are_skipped():
 
 
 def test_outlier_percentage():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14, 100]
-    })
+    dataframe = pd.DataFrame({"score": [10, 11, 12, 13, 14, 100]})
 
     result = detect_outliers(dataframe)
 
@@ -118,9 +107,11 @@ def test_empty_dataframe():
 
 
 def test_boolean_column_is_ignored():
-    dataframe = pd.DataFrame({
-        "active": [True, False, True],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "active": [True, False, True],
+        }
+    )
 
     result = detect_outliers(dataframe)
 

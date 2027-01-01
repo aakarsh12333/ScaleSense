@@ -1,4 +1,3 @@
-
 """Tests for the ScaleSense feature analyzer."""
 
 import pandas as pd
@@ -11,11 +10,13 @@ from scalesense.intelligence import (
 
 
 def test_analyze_numerical_features():
-    dataframe = pd.DataFrame({
-        "age": [20, 21, 22, 23, 24],
-        "salary": [1000, 1100, 1200, 1300, 10000],
-        "city": ["A", "B", "C", "D", "E"],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, 21, 22, 23, 24],
+            "salary": [1000, 1100, 1200, 1300, 10000],
+            "city": ["A", "B", "C", "D", "E"],
+        }
+    )
 
     result = analyze_features(dataframe)
 
@@ -25,9 +26,11 @@ def test_analyze_numerical_features():
 
 
 def test_detect_outlier_severity():
-    dataframe = pd.DataFrame({
-        "score": [10, 11, 12, 13, 14, 100],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [10, 11, 12, 13, 14, 100],
+        }
+    )
 
     result = analyze_features(dataframe)
 
@@ -36,9 +39,11 @@ def test_detect_outlier_severity():
 
 
 def test_constant_feature():
-    dataframe = pd.DataFrame({
-        "score": [10, 10, 10, 10],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [10, 10, 10, 10],
+        }
+    )
 
     result = analyze_features(dataframe)
 
@@ -46,9 +51,11 @@ def test_constant_feature():
 
 
 def test_zero_percentage():
-    dataframe = pd.DataFrame({
-        "score": [0, 0, 10, 20],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [0, 0, 10, 20],
+        }
+    )
 
     result = analyze_features(dataframe)
 
@@ -56,10 +63,12 @@ def test_zero_percentage():
 
 
 def test_boolean_columns_are_ignored():
-    dataframe = pd.DataFrame({
-        "active": [True, False, True],
-        "score": [10, 20, 30],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "active": [True, False, True],
+            "score": [10, 20, 30],
+        }
+    )
 
     result = analyze_features(dataframe)
 
@@ -68,9 +77,11 @@ def test_boolean_columns_are_ignored():
 
 
 def test_no_numerical_features():
-    dataframe = pd.DataFrame({
-        "city": ["Delhi", "Mumbai", "Pune"],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "city": ["Delhi", "Mumbai", "Pune"],
+        }
+    )
 
     result = analyze_features(dataframe)
 

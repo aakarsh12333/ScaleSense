@@ -1,4 +1,3 @@
-
 """Tests for the dataset profiling engine."""
 
 import pandas as pd
@@ -9,10 +8,12 @@ from scalesense.profiling.exceptions import InvalidDatasetError
 
 
 def test_profile_dataset_basic_statistics():
-    dataframe = pd.DataFrame({
-        "age": [20, 30, 40, 50],
-        "name": ["A", "B", "C", "D"],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, 30, 40, 50],
+            "name": ["A", "B", "C", "D"],
+        }
+    )
 
     result = profile_dataset(dataframe)
 
@@ -30,9 +31,11 @@ def test_profile_dataset_basic_statistics():
 
 
 def test_missing_value_detection():
-    dataframe = pd.DataFrame({
-        "age": [20, None, 40, None],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "age": [20, None, 40, None],
+        }
+    )
 
     result = profile_dataset(dataframe)
     column = result.columns[0]
@@ -43,9 +46,11 @@ def test_missing_value_detection():
 
 
 def test_categorical_column_detection():
-    dataframe = pd.DataFrame({
-        "city": ["Delhi", "Mumbai", "Delhi"],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "city": ["Delhi", "Mumbai", "Delhi"],
+        }
+    )
 
     result = profile_dataset(dataframe)
 
@@ -54,9 +59,11 @@ def test_categorical_column_detection():
 
 
 def test_boolean_column_detection():
-    dataframe = pd.DataFrame({
-        "active": [True, False, True],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "active": [True, False, True],
+        }
+    )
 
     result = profile_dataset(dataframe)
 
@@ -64,13 +71,17 @@ def test_boolean_column_detection():
 
 
 def test_datetime_column_detection():
-    dataframe = pd.DataFrame({
-        "date": pd.to_datetime([
-            "2026-01-01",
-            "2026-01-02",
-            "2026-01-03",
-        ]),
-    })
+    dataframe = pd.DataFrame(
+        {
+            "date": pd.to_datetime(
+                [
+                    "2026-01-01",
+                    "2026-01-02",
+                    "2026-01-03",
+                ]
+            ),
+        }
+    )
 
     result = profile_dataset(dataframe)
 
@@ -78,9 +89,11 @@ def test_datetime_column_detection():
 
 
 def test_duplicate_row_detection():
-    dataframe = pd.DataFrame({
-        "value": [10, 20, 20, 30],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "value": [10, 20, 20, 30],
+        }
+    )
 
     result = profile_dataset(dataframe)
 
@@ -88,9 +101,11 @@ def test_duplicate_row_detection():
 
 
 def test_memory_usage():
-    dataframe = pd.DataFrame({
-        "value": [10, 20, 30],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "value": [10, 20, 30],
+        }
+    )
 
     result = profile_dataset(dataframe)
 
@@ -108,9 +123,11 @@ def test_empty_dataset():
 
 
 def test_single_value_statistics():
-    dataframe = pd.DataFrame({
-        "score": [100],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "score": [100],
+        }
+    )
 
     result = profile_dataset(dataframe)
     column = result.columns[0]
@@ -122,9 +139,7 @@ def test_single_value_statistics():
 
 
 def test_all_missing_numeric_column():
-    dataframe = pd.DataFrame({
-        "score": pd.Series([None, None], dtype="float64")
-    })
+    dataframe = pd.DataFrame({"score": pd.Series([None, None], dtype="float64")})
 
     result = profile_dataset(dataframe)
     column = result.columns[0]
@@ -135,9 +150,7 @@ def test_all_missing_numeric_column():
 
 
 def test_constant_numeric_column():
-    dataframe = pd.DataFrame({
-        "score": [10, 10, 10, 10]
-    })
+    dataframe = pd.DataFrame({"score": [10, 10, 10, 10]})
 
     result = profile_dataset(dataframe)
     column = result.columns[0]
@@ -148,10 +161,7 @@ def test_constant_numeric_column():
 
 
 def test_duplicate_column_names():
-    dataframe = pd.DataFrame(
-        [[10, 20], [30, 40]],
-        columns=["score", "score"]
-    )
+    dataframe = pd.DataFrame([[10, 20], [30, 40]], columns=["score", "score"])
 
     result = profile_dataset(dataframe)
 
@@ -160,9 +170,7 @@ def test_duplicate_column_names():
 
 
 def test_empty_column_name():
-    dataframe = pd.DataFrame({
-        "": [10, 20, 30]
-    })
+    dataframe = pd.DataFrame({"": [10, 20, 30]})
 
     result = profile_dataset(dataframe)
 

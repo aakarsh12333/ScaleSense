@@ -1,4 +1,3 @@
-
 """Unit tests for the intelligent scaling pipeline."""
 
 import numpy as np
@@ -82,9 +81,7 @@ def test_transform_preserves_training_parameters(
 ) -> None:
     """Transform must reuse the parameters learned during fitting."""
 
-    report = make_report(
-        {"feature": ScalingMethod.STANDARD}
-    )
+    report = make_report({"feature": ScalingMethod.STANDARD})
 
     monkeypatch.setattr(
         pipeline_module,
@@ -92,9 +89,7 @@ def test_transform_preserves_training_parameters(
         lambda *args, **kwargs: report,
     )
 
-    training_data = pd.DataFrame(
-        {"feature": [0.0, 10.0]}
-    )
+    training_data = pd.DataFrame({"feature": [0.0, 10.0]})
 
     testing_data = pd.DataFrame(
         {"feature": [20.0, 30.0]},
@@ -180,9 +175,7 @@ def test_constant_feature_is_supported(
 ) -> None:
     """Constant features should not break standard scaling."""
 
-    report = make_report(
-        {"constant": ScalingMethod.STANDARD}
-    )
+    report = make_report({"constant": ScalingMethod.STANDARD})
 
     monkeypatch.setattr(
         pipeline_module,
@@ -190,9 +183,7 @@ def test_constant_feature_is_supported(
         lambda *args, **kwargs: report,
     )
 
-    data = pd.DataFrame(
-        {"constant": [5.0, 5.0, 5.0]}
-    )
+    data = pd.DataFrame({"constant": [5.0, 5.0, 5.0]})
 
     pipeline = IntelligentScalingPipeline()
     output = pipeline.fit_transform(data)

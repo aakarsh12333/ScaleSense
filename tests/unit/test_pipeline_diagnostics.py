@@ -1,4 +1,3 @@
-
 """Tests for ScaleSense pipeline diagnostics and observability."""
 
 import json
@@ -86,8 +85,7 @@ def test_pipeline_generates_complete_diagnostics(
     assert diagnostics.transform_duration_seconds >= 0
 
     assert diagnostics.total_duration_seconds == pytest.approx(
-        diagnostics.fit_duration_seconds
-        + diagnostics.transform_duration_seconds
+        diagnostics.fit_duration_seconds + diagnostics.transform_duration_seconds
     )
 
     assert len(diagnostics.decision_traces) == 2
@@ -118,9 +116,7 @@ def test_decision_trace_preserves_original_reasons(
 
     assert salary_trace.method == ScalingMethod.ROBUST
     assert salary_trace.confidence == 0.95
-    assert salary_trace.reasons == (
-        "Extreme values were detected.",
-    )
+    assert salary_trace.reasons == ("Extreme values were detected.",)
 
 
 def test_scaler_timings_cover_all_features(
@@ -134,22 +130,12 @@ def test_scaler_timings_cover_all_features(
         lambda *args, **kwargs: make_report(),
     )
 
-    diagnostics = IntelligentScalingPipeline().fit_transform(
-        make_data()
-    ).diagnostics
+    diagnostics = IntelligentScalingPipeline().fit_transform(make_data()).diagnostics
 
     for phase in ("fit", "transform"):
-        timings = [
-            item
-            for item in diagnostics.scaler_timings
-            if item.phase == phase
-        ]
+        timings = [item for item in diagnostics.scaler_timings if item.phase == phase]
 
-        processed = {
-            feature
-            for timing in timings
-            for feature in timing.feature_names
-        }
+        processed = {feature for timing in timings for feature in timing.feature_names}
 
         assert processed == {"age", "salary"}
 
@@ -281,9 +267,7 @@ def test_structured_formatter_produces_valid_json() -> None:
     record.stage = "fit"
     record.n_samples = 100
 
-    payload = json.loads(
-        StructuredLogFormatter().format(record)
-    )
+    payload = json.loads(StructuredLogFormatter().format(record))
 
     assert payload["event"] == "pipeline_fit_completed"
     assert payload["stage"] == "fit"
@@ -337,9 +321,7 @@ def test_pipeline_failure_logs_stage_context(
     caplog.set_level(logging.ERROR, logger=test_logger.name)
 
     with pytest.raises(ScalingExecutionError):
-        IntelligentScalingPipeline().fit(
-            pd.DataFrame({"age": [20.0, 30.0, 40.0]})
-        )
+        IntelligentScalingPipeline().fit(pd.DataFrame({"age": [20.0, 30.0, 40.0]}))
 
     failure = next(
         record
