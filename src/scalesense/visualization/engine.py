@@ -1,0 +1,304 @@
+"""Visualization engine for ScaleSense datasets and scaling results."""
+
+from collections.abc import Sequence
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+
+from scalesense.visualization.models import VisualizationConfig
+
+
+class VisualizationEngine:
+    """Generate reusable visualizations for numerical datasets."""
+
+    def __init__(
+        self,
+        config: VisualizationConfig | None = None,
+    ) -> None:
+        self._config = config or VisualizationConfig()
+
+        if not isinstance(self._config, VisualizationConfig):
+            raise TypeError("config must be a VisualizationConfig instance.")
+
+    @staticmethod
+    def _validate_dataframe(
+        data: pd.DataFrame,
+        *,
+        name: str = "data",
+    ) -> None:
+        """Validate a non-empty numerical DataFrame."""
+
+        if not isinstance(data, pd.DataFrame):
+            raise TypeError(f"{name} must be a pandas DataFrame.")
+
+        if data.empty:
+            raise ValueError(f"{name} cannot be empty.")
+
+        if not data.columns.is_unique:
+            raise ValueError(f"{name} must have unique column names.")
+
+        if not all(
+            isinstance(column, str) and column.strip() for column in data.columns
+        ):
+            raise ValueError(f"{name} must have non-empty string column names.")
+
+        if not all(
+            pd.api.types.is_numeric_dtype(dtype)
+            and not pd.api.types.is_bool_dtype(dtype)
+            and not pd.api.types.is_complex_dtype(dtype)
+            for dtype in data.dtypes
+        ):
+            raise TypeError(f"All columns in {name} must be real numerical data.")
+
+        values = data.to_numpy(dtype=np.float64, na_value=np.nan)
+
+        if np.isinf(values).any():
+            raise ValueError(f"{name} cannot contain infinite values.")
+
+    @staticmethod
+    def _validate_features(
+        data: pd.DataFrame,
+        features: Sequence[str] | None,
+        *,
+        minimum: int = 1,
+    ) -> tuple[str, ...]:
+        """Validate and normalize selected feature names."""
+
+        selected = tuple(features) if features is not None else tuple(data.columns)
+
+        if len(selected) < minimum:
+            if minimum == 2:
+                raise ValueError("At least two features must be selected.")
+
+            raise ValueError(f"At least {minimum} feature(s) must be selected.")
+
+        if not all(isinstance(feature, str) for feature in selected):
+            raise TypeError("Feature names must be strings.")
+
+        if len(set(selected)) != len(selected):
+            raise ValueError("Feature selection cannot contain duplicates.")
+
+        unknown = set(selected).difference(data.columns)
+
+        if unknown:
+            raise ValueError(f"Unknown features requested: {sorted(unknown)}")
+
+        return selected
+
+    def _create_figure(self) -> tuple[Figure, Axes]:
+        """Create a figure and axes using the shared configuration."""
+
+        figure, axis = plt.subplots(
+            figsize=self._config.figsize,
+            dpi=self._config.dpi,
+        )
+
+        return figure, axis
+
+    def _finish_figure(self, figure: Figure) -> Figure:
+        """Apply final layout configuration."""
+
+        if self._config.tight_layout:
+            figure.tight_layout()
+
+        return figure
+
+    def plot_distributions(
+        self,
+        data: pd.DataFrame,
+        features: Sequence[str] | None = None,
+    ) -> Figure:
+        """Create histograms showing selected feature distributions."""
+
+        self._validate_dataframe(data)
+        selected = self._validate_features(data, features)
+
+        count = len(selected)
+        columns = min(2, count)
+        rows = (count + columns - 1) // columns
+
+        figure, axes = plt.subplots(
+            rows,
+            columns,
+            figsize=(
+                self._config.figsize[0],
+                self._config.figsize[1] * rows,
+            ),
+            dpi=self._config.dpi,
+            squeeze=False,
+        )
+
+        for index, feature in enumerate(selected):
+            axis = axes[index // columns][index % columns]
+            values = data[feature].dropna().to_numpy(dtype=np.float64)
+
+            if values.size == 0:
+                plt.close(figure)
+                raise ValueError(f"Feature '{feature}' contains no valid values.")
+
+            axis.hist(values, bins=self._config.bins)
+            axis.set_title(f"Distribution: {feature}")
+            axis.set_xlabel(feature)
+            axis.set_ylabel("Frequency")
+
+            if self._config.show_grid:
+                axis.grid(True, alpha=0.3)
+
+        for index in range(count, rows * columns):
+            axes[index // columns][index % columns].set_visible(False)
+
+        return self._finish_figure(figure)
+
+    def plot_outliers(
+        self,
+        data: pd.DataFrame,
+        features: Sequence[str] | None = None,
+    ) -> Figure:
+        """Create box plots to visually inspect feature outliers."""
+
+        self._validate_dataframe(data)
+        selected = self._validate_features(data, features)
+
+        values = [
+            data[feature].dropna().to_numpy(dtype=np.float64) for feature in selected
+        ]
+
+        if any(array.size == 0 for array in values):
+            raise ValueError("Selected features must contain valid values.")
+
+        figure, axis = self._create_figure()
+
+        axis.boxplot(values, showmeans=True)
+        axis.set_xticks(range(1, len(selected) + 1))
+        axis.set_xticklabels(selected)
+        axis.set_title("Feature Outlier Inspection")
+        axis.set_xlabel("Features")
+        axis.set_ylabel("Values")
+
+        if self._config.show_grid:
+            axis.grid(True, axis="y", alpha=0.3)
+
+        return self._finish_figure(figure)
+
+    def plot_scaling_comparison(
+        self,
+        original: pd.DataFrame,
+        scaled: pd.DataFrame,
+        features: Sequence[str] | None = None,
+    ) -> Figure:
+        """Compare feature distributions before and after scaling."""
+
+        self._validate_dataframe(original, name="original")
+        self._validate_dataframe(scaled, name="scaled")
+
+        if tuple(original.columns) != tuple(scaled.columns):
+            raise ValueError(
+                "Original and scaled DataFrames must have identical columns "
+                "and column order."
+            )
+
+        selected = self._validate_features(original, features)
+
+        count = len(selected)
+        columns = min(2, count)
+        rows = (count + columns - 1) // columns
+
+        figure, axes = plt.subplots(
+            rows,
+            columns,
+            figsize=(
+                self._config.figsize[0],
+                self._config.figsize[1] * rows,
+            ),
+            dpi=self._config.dpi,
+            squeeze=False,
+        )
+
+        for index, feature in enumerate(selected):
+            axis = axes[index // columns][index % columns]
+
+            original_values = original[feature].dropna().to_numpy(dtype=np.float64)
+            scaled_values = scaled[feature].dropna().to_numpy(dtype=np.float64)
+
+            if original_values.size == 0 or scaled_values.size == 0:
+                plt.close(figure)
+                raise ValueError(
+                    f"Feature '{feature}' must contain valid values in both datasets."
+                )
+
+            axis.hist(
+                original_values,
+                bins=self._config.bins,
+                alpha=0.55,
+                label="Before scaling",
+            )
+            axis.hist(
+                scaled_values,
+                bins=self._config.bins,
+                alpha=0.55,
+                label="After scaling",
+            )
+
+            axis.set_title(f"Scaling comparison: {feature}")
+            axis.set_xlabel("Value")
+            axis.set_ylabel("Frequency")
+            axis.legend()
+
+            if self._config.show_grid:
+                axis.grid(True, alpha=0.3)
+
+        for index in range(count, rows * columns):
+            axes[index // columns][index % columns].set_visible(False)
+
+        return self._finish_figure(figure)
+
+    def plot_correlation(
+        self,
+        data: pd.DataFrame,
+        method: str = "pearson",
+        features: Sequence[str] | None = None,
+    ) -> Figure:
+        """Create a correlation heatmap for numerical features."""
+
+        self._validate_dataframe(data)
+
+        if method not in ("pearson", "spearman", "kendall"):
+            raise ValueError("method must be 'pearson', 'spearman', or 'kendall'.")
+
+        selected = self._validate_features(data, features, minimum=2)
+        correlation = data.loc[:, list(selected)].corr(method=method)
+
+        figure, axis = self._create_figure()
+
+        image = axis.imshow(
+            correlation.to_numpy(dtype=np.float64),
+            vmin=-1.0,
+            vmax=1.0,
+            aspect="auto",
+        )
+
+        axis.set_xticks(range(len(selected)))
+        axis.set_yticks(range(len(selected)))
+        axis.set_xticklabels(selected, rotation=45, ha="right")
+        axis.set_yticklabels(selected)
+        axis.set_title(f"Feature Correlation ({method.title()})")
+
+        for row in range(len(selected)):
+            for column in range(len(selected)):
+                value = correlation.iloc[row, column]
+
+                if pd.notna(value):
+                    axis.text(
+                        column,
+                        row,
+                        f"{value:.2f}",
+                        ha="center",
+                        va="center",
+                    )
+
+        figure.colorbar(image, ax=axis, label="Correlation")
+
+        return self._finish_figure(figure)
