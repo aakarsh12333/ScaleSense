@@ -1,4 +1,3 @@
-
 """Dataset profiling package."""
 
 from scalesense.profiling.models import ColumnProfile, DatasetProfile

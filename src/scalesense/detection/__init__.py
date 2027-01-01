@@ -1,4 +1,3 @@
-
 """Outlier detection package."""
 
 from scalesense.detection.detector import detect_outliers

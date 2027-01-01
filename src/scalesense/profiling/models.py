@@ -1,4 +1,3 @@
-
 """Data models for dataset profiling."""
 
 from dataclasses import dataclass

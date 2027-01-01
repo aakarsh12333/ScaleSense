@@ -1,4 +1,3 @@
-
 """Data models for outlier detection."""
 
 from dataclasses import dataclass

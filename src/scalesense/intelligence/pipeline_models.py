@@ -151,8 +151,7 @@ class FeatureDecisionTrace:
             raise ValueError("confidence must be between zero and one.")
 
         if not isinstance(self.reasons, tuple) or not all(
-            isinstance(reason, str) and reason.strip()
-            for reason in self.reasons
+            isinstance(reason, str) and reason.strip() for reason in self.reasons
         ):
             raise ValueError("reasons must be a tuple of non-empty strings.")
 
@@ -177,8 +176,7 @@ class ScalerTiming:
             raise ValueError("feature_names must be a non-empty tuple.")
 
         if not all(
-            isinstance(name, str) and name.strip()
-            for name in self.feature_names
+            isinstance(name, str) and name.strip() for name in self.feature_names
         ):
             raise ValueError("Feature names must be non-empty strings.")
 
@@ -213,8 +211,7 @@ class PipelineDiagnostics:
             raise ValueError("feature_names must be a non-empty tuple.")
 
         if not all(
-            isinstance(name, str) and name.strip()
-            for name in self.feature_names
+            isinstance(name, str) and name.strip() for name in self.feature_names
         ):
             raise ValueError("Feature names must be non-empty strings.")
 
@@ -229,20 +226,17 @@ class PipelineDiagnostics:
                 raise ValueError(f"{name} must be a positive integer.")
 
         if not isinstance(self.decision_traces, tuple) or not all(
-            isinstance(item, FeatureDecisionTrace)
-            for item in self.decision_traces
+            isinstance(item, FeatureDecisionTrace) for item in self.decision_traces
         ):
             raise ValueError("Invalid decision trace.")
 
         if not isinstance(self.stage_timings, tuple) or not all(
-            isinstance(item, StageTiming)
-            for item in self.stage_timings
+            isinstance(item, StageTiming) for item in self.stage_timings
         ):
             raise ValueError("Invalid stage timing.")
 
         if not isinstance(self.scaler_timings, tuple) or not all(
-            isinstance(item, ScalerTiming)
-            for item in self.scaler_timings
+            isinstance(item, ScalerTiming) for item in self.scaler_timings
         ):
             raise ValueError("Invalid scaler timing.")
 
@@ -282,9 +276,7 @@ class PipelineDiagnostics:
                 or not math.isfinite(duration)
                 or duration < 0
             ):
-                raise ValueError(
-                    "Pipeline durations must be finite and non-negative."
-                )
+                raise ValueError("Pipeline durations must be finite and non-negative.")
 
         if not math.isclose(
             self.total_duration_seconds,

@@ -1,4 +1,3 @@
-
 """CSV dataset loading and validation."""
 
 import csv
@@ -39,15 +38,11 @@ def load_csv(
 
     # 1. Validate file existence
     if not path.exists() or not path.is_file():
-        raise DatasetNotFoundError(
-            f"Dataset file not found: {path}"
-        )
+        raise DatasetNotFoundError(f"Dataset file not found: {path}")
 
     # 2. Validate file extension
     if path.suffix.lower() != ".csv":
-        raise UnsupportedFileFormatError(
-            "Only CSV files are currently supported."
-        )
+        raise UnsupportedFileFormatError("Only CSV files are currently supported.")
 
     # 3. Read the CSV file
     try:
@@ -58,41 +53,27 @@ def load_csv(
             if header is not None:
                 for row in reader:
                     if len(row) > len(header):
-                        raise DatasetReadError(
-                            "The CSV file has an invalid structure."
-                        )
+                        raise DatasetReadError("The CSV file has an invalid structure.")
 
         dataframe = pd.read_csv(path, encoding=encoding)
 
     except pd.errors.EmptyDataError as error:
-        raise EmptyDatasetError(
-            "The CSV file is empty."
-        ) from error
+        raise EmptyDatasetError("The CSV file is empty.") from error
 
     except UnicodeDecodeError as error:
-        raise DatasetReadError(
-            f"Unable to decode CSV using {encoding}."
-        ) from error
+        raise DatasetReadError(f"Unable to decode CSV using {encoding}.") from error
 
     except pd.errors.ParserError as error:
-        raise DatasetReadError(
-            "The CSV file has an invalid structure."
-        ) from error
+        raise DatasetReadError("The CSV file has an invalid structure.") from error
 
     except csv.Error as error:
-        raise DatasetReadError(
-            "The CSV file has an invalid structure."
-        ) from error
+        raise DatasetReadError("The CSV file has an invalid structure.") from error
 
     except OSError as error:
-        raise DatasetReadError(
-            f"Unable to access the CSV file: {error}"
-        ) from error
+        raise DatasetReadError(f"Unable to access the CSV file: {error}") from error
 
     # 4. Check whether the dataset contains usable rows
     if dataframe.empty:
-        raise EmptyDatasetError(
-            "The CSV file contains no usable data rows."
-        )
+        raise EmptyDatasetError("The CSV file contains no usable data rows.")
 
     return dataframe

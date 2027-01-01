@@ -27,6 +27,8 @@ from scalesense.scaling.models import ScalingConfig, ScalingMethod
 from scalesense.scaling.scalers import create_scaler
 
 logger = logging.getLogger(__name__)
+
+
 @dataclass(frozen=True, slots=True)
 class IntelligentScalingOutput:
     """Output containing transformed data and execution metadata."""
@@ -35,6 +37,7 @@ class IntelligentScalingOutput:
     report: DecisionReport
     execution_report: ExecutionReport
     diagnostics: PipelineDiagnostics
+
 
 class IntelligentScalingPipeline:
     """Automatically recommend and apply feature-specific scalers."""
@@ -128,9 +131,9 @@ class IntelligentScalingPipeline:
             )
 
         if minimum is not None and lower < minimum:
-                raise InvalidScalingInputError(
-                    f"{name} lower bound must be at least {minimum}."
-                )
+            raise InvalidScalingInputError(
+                f"{name} lower bound must be at least {minimum}."
+            )
 
         if maximum is not None and upper > maximum:
             raise InvalidScalingInputError(
@@ -319,9 +322,7 @@ class IntelligentScalingPipeline:
                     )
                 )
 
-                stage_timings.append(
-                    StageTiming(failing_stage, scaler_duration)
-                )
+                stage_timings.append(StageTiming(failing_stage, scaler_duration))
             recommendations = {
                 recommendation.feature_name: recommendation
                 for recommendation in report.recommendations
@@ -422,9 +423,7 @@ class IntelligentScalingPipeline:
                 scaler = self._scalers[method]
                 config = self._configs[method]
 
-                feature_data = data.loc[:, list(features)].to_numpy(
-                    dtype=np.float64
-                )
+                feature_data = data.loc[:, list(features)].to_numpy(dtype=np.float64)
 
                 failing_stage = f"transform_scaler:{method.value}"
                 scaler_start = perf_counter()
@@ -528,13 +527,10 @@ class IntelligentScalingPipeline:
             fit_n_samples=self._fit_n_samples or len(data),
             decision_traces=self._decision_traces,
             stage_timings=stage_timings,
-            scaler_timings=self._fit_scaler_timings
-            + tuple(scaler_transform_timings),
+            scaler_timings=self._fit_scaler_timings + tuple(scaler_transform_timings),
             fit_duration_seconds=self._fit_duration_seconds,
             transform_duration_seconds=transform_duration,
-            total_duration_seconds=(
-                self._fit_duration_seconds + transform_duration
-            ),
+            total_duration_seconds=(self._fit_duration_seconds + transform_duration),
         )
 
         logger.info(

@@ -1,4 +1,3 @@
-
 """Structured logging configuration for ScaleSense AI."""
 
 import json

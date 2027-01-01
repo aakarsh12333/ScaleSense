@@ -1,4 +1,3 @@
-
 """Dataset profiling and statistical analysis."""
 
 import pandas as pd
@@ -47,9 +46,7 @@ def _profile_column(name: str, series: pd.Series) -> ColumnProfile:
     missing_count = int(series.isna().sum())
     row_count = len(series)
 
-    missing_percentage = (
-        (missing_count / row_count) * 100 if row_count else 0.0
-    )
+    missing_percentage = (missing_count / row_count) * 100 if row_count else 0.0
 
     non_null = series.dropna()
     inferred_type = _infer_column_type(series)
@@ -67,36 +64,30 @@ def _profile_column(name: str, series: pd.Series) -> ColumnProfile:
     if inferred_type == "numerical":
         values = non_null.astype(float)
 
-        profile.update({
-            "mean": (
-                float(values.mean()) if not values.empty else None
-            ),
-            "median": (
-                float(values.median()) if not values.empty else None
-            ),
-            "standard_deviation": (
-                float(values.std())
-                if len(values) > 1 else None
-            ),
-            "minimum": (
-                float(values.min()) if not values.empty else None
-            ),
-            "maximum": (
-                float(values.max()) if not values.empty else None
-            ),
-            "skewness": (
-                float(values.skew())
-                if len(values) >= 3 else None
-            ),
-        })
+        profile.update(
+            {
+                "mean": (float(values.mean()) if not values.empty else None),
+                "median": (float(values.median()) if not values.empty else None),
+                "standard_deviation": (
+                    float(values.std()) if len(values) > 1 else None
+                ),
+                "minimum": (float(values.min()) if not values.empty else None),
+                "maximum": (float(values.max()) if not values.empty else None),
+                "skewness": (float(values.skew()) if len(values) >= 3 else None),
+            }
+        )
 
     elif inferred_type == "datetime":
-        profile.update({
-            "minimum": _to_python_scalar(non_null.min())
-            if not non_null.empty else None,
-            "maximum": _to_python_scalar(non_null.max())
-            if not non_null.empty else None,
-        })
+        profile.update(
+            {
+                "minimum": _to_python_scalar(non_null.min())
+                if not non_null.empty
+                else None,
+                "maximum": _to_python_scalar(non_null.max())
+                if not non_null.empty
+                else None,
+            }
+        )
 
     return ColumnProfile(**profile)
 
@@ -116,14 +107,10 @@ def profile_dataset(dataframe: pd.DataFrame) -> DatasetProfile:
     """
 
     if not isinstance(dataframe, pd.DataFrame):
-        raise InvalidDatasetError(
-            "Input must be a Pandas DataFrame."
-        )
+        raise InvalidDatasetError("Input must be a Pandas DataFrame.")
 
     if dataframe.empty or dataframe.shape[1] == 0:
-        raise InvalidDatasetError(
-            "Cannot profile an empty dataset."
-        )
+        raise InvalidDatasetError("Cannot profile an empty dataset.")
 
     columns = tuple(
         _profile_column(str(dataframe.columns[index]), dataframe.iloc[:, index])
@@ -134,8 +121,6 @@ def profile_dataset(dataframe: pd.DataFrame) -> DatasetProfile:
         row_count=len(dataframe),
         column_count=len(dataframe.columns),
         duplicate_row_count=int(dataframe.duplicated().sum()),
-        memory_usage_bytes=int(
-            dataframe.memory_usage(index=True, deep=True).sum()
-        ),
+        memory_usage_bytes=int(dataframe.memory_usage(index=True, deep=True).sum()),
         columns=columns,
     )

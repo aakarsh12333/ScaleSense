@@ -1,4 +1,3 @@
-
 """Application configuration."""
 
 from dataclasses import dataclass

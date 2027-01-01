@@ -1,4 +1,3 @@
-
 """End-to-end integration and failure-recovery tests."""
 
 import numpy as np
@@ -80,8 +79,7 @@ def test_detection_analysis_and_scaling_work_end_to_end() -> None:
     assert np.isfinite(output.data.to_numpy()).all()
 
     recommendations = {
-        item.feature_name: item.method
-        for item in output.report.recommendations
+        item.feature_name: item.method for item in output.report.recommendations
     }
 
     assert recommendations["outlier"] == ScalingMethod.ROBUST
@@ -206,6 +204,4 @@ def test_failed_transform_does_not_corrupt_fitted_scalers(
 
     assert recovered_output.data.shape == data.shape
     assert np.isfinite(recovered_output.data.to_numpy()).all()
-    assert recovered_output.report.summary == (
-        "Standard scaling for all features."
-    )
+    assert recovered_output.report.summary == ("Standard scaling for all features.")

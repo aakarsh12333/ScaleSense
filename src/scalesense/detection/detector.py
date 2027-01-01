@@ -1,4 +1,3 @@
-
 """Statistical outlier detection using IQR and Z-score."""
 
 import numpy as np
@@ -42,10 +41,7 @@ def _detect_column_outliers(
         lower_bound = float(q1 - threshold * iqr)
         upper_bound = float(q3 + threshold * iqr)
 
-        outlier_mask = (
-            (valid_values < lower_bound)
-            | (valid_values > upper_bound)
-        )
+        outlier_mask = (valid_values < lower_bound) | (valid_values > upper_bound)
 
     else:
         mean = float(np.mean(valid_values))
@@ -60,9 +56,7 @@ def _detect_column_outliers(
             lower_bound = mean - threshold * standard_deviation
             upper_bound = mean + threshold * standard_deviation
 
-            z_scores = np.abs(
-                (valid_values - mean) / standard_deviation
-            )
+            z_scores = np.abs((valid_values - mean) / standard_deviation)
 
             outlier_mask = z_scores > threshold
 
@@ -77,12 +71,8 @@ def _detect_column_outliers(
         upper_bound=float(upper_bound),
         valid_count=len(valid_values),
         skipped_count=skipped_count,
-        outlier_positions=tuple(
-            int(position) for position in outlier_positions
-        ),
-        outlier_values=tuple(
-            float(value) for value in outlier_values
-        ),
+        outlier_positions=tuple(int(position) for position in outlier_positions),
+        outlier_values=tuple(float(value) for value in outlier_values),
     )
 
 
@@ -107,19 +97,13 @@ def detect_outliers(
     """
 
     if not isinstance(dataframe, pd.DataFrame):
-        raise InvalidDetectionInputError(
-            "Input must be a Pandas DataFrame."
-        )
+        raise InvalidDetectionInputError("Input must be a Pandas DataFrame.")
 
     if dataframe.empty or dataframe.shape[1] == 0:
-        raise InvalidDetectionInputError(
-            "Cannot detect outliers in an empty dataset."
-        )
+        raise InvalidDetectionInputError("Cannot detect outliers in an empty dataset.")
 
     if method not in ("iqr", "zscore"):
-        raise InvalidDetectionInputError(
-            "Method must be 'iqr' or 'zscore'."
-        )
+        raise InvalidDetectionInputError("Method must be 'iqr' or 'zscore'.")
 
     if threshold is None:
         threshold = 1.5 if method == "iqr" else 3.0
@@ -130,9 +114,7 @@ def detect_outliers(
         or not np.isfinite(threshold)
         or threshold <= 0
     ):
-        raise InvalidDetectionInputError(
-            "Threshold must be a positive finite number."
-        )
+        raise InvalidDetectionInputError("Threshold must be a positive finite number.")
 
     numeric_columns = [
         (str(dataframe.columns[index]), dataframe.iloc[:, index])

@@ -1,4 +1,3 @@
-
 """End-to-end integration and reliability tests for ScaleSense."""
 
 import numpy as np
@@ -120,21 +119,14 @@ def test_recommendations_match_feature_analyses() -> None:
     analyses = analyze_features(data)
     report = recommend_scaling(data)
 
-    analysis_names = tuple(
-        item.feature_name for item in analyses
-    )
-    recommendation_names = tuple(
-        item.feature_name for item in report.recommendations
-    )
+    analysis_names = tuple(item.feature_name for item in analyses)
+    recommendation_names = tuple(item.feature_name for item in report.recommendations)
 
     assert analysis_names == recommendation_names
     assert report.analyses == analyses
     assert report.summary.strip()
 
-    methods = {
-        item.feature_name: item.method
-        for item in report.recommendations
-    }
+    methods = {item.feature_name: item.method for item in report.recommendations}
 
     assert methods["age"] == ScalingMethod.MINMAX
     assert methods["income"] == ScalingMethod.ROBUST
@@ -205,8 +197,7 @@ def test_complete_intelligent_pipeline() -> None:
     assert np.isfinite(output.data.to_numpy()).all()
 
     recommendations = {
-        item.feature_name: item.method
-        for item in output.report.recommendations
+        item.feature_name: item.method for item in output.report.recommendations
     }
 
     executions = {
@@ -268,9 +259,7 @@ def test_transformation_uses_training_parameters(
         lambda *args, **kwargs: report,
     )
 
-    training = pd.DataFrame(
-        {"feature": [0.0, 10.0]}
-    )
+    training = pd.DataFrame({"feature": [0.0, 10.0]})
 
     testing = pd.DataFrame(
         {"feature": [20.0, 30.0]},
@@ -304,9 +293,7 @@ def test_pipeline_rejects_non_finite_values(
 ) -> None:
     """NaN and infinite values must not enter scaling."""
 
-    data = pd.DataFrame(
-        {"feature": [1.0, 2.0, 3.0]}
-    )
+    data = pd.DataFrame({"feature": [1.0, 2.0, 3.0]})
 
     data.loc[0, "feature"] = invalid_value
 
@@ -481,9 +468,7 @@ def test_pipeline_results_are_deterministic() -> None:
 def test_constant_feature_remains_valid() -> None:
     """Constant numerical features must remain processable."""
 
-    data = pd.DataFrame(
-        {"constant": [5.0, 5.0, 5.0, 5.0]}
-    )
+    data = pd.DataFrame({"constant": [5.0, 5.0, 5.0, 5.0]})
 
     output = IntelligentScalingPipeline().fit_transform(data)
 
