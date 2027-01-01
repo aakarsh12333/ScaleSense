@@ -1,6 +1,7 @@
 """Visualization engine for ScaleSense datasets and scaling results."""
 
 from collections.abc import Sequence
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,7 +13,9 @@ from scalesense.visualization.models import VisualizationConfig
 
 
 class VisualizationEngine:
-    """Generate reusable visualizations for numerical datasets."""
+    """Generate and export reusable visualizations."""
+
+    SUPPORTED_FORMATS = frozenset({"png", "svg", "pdf"})
 
     def __init__(
         self,
@@ -302,3 +305,84 @@ class VisualizationEngine:
         figure.colorbar(image, ax=axis, label="Correlation")
 
         return self._finish_figure(figure)
+
+    def export_figure(
+        self,
+        figure: Figure,
+        path: str | Path,
+        *,
+        file_format: str | None = None,
+        transparent: bool = False,
+    ) -> Path:
+        """Export a Matplotlib figure as PNG, SVG, or PDF.
+
+        If file_format is omitted, the format is inferred from the path
+        extension. If an explicit format is provided and the path has no
+        extension, the matching extension is appended.
+
+        The destination directory must already exist.
+        """
+
+        if not isinstance(figure, Figure):
+            raise TypeError("figure must be a matplotlib Figure instance.")
+
+        if not isinstance(transparent, bool):
+            raise TypeError("transparent must be a boolean.")
+
+        if not isinstance(path, (str, Path)):
+            raise TypeError("path must be a string or pathlib.Path.")
+
+        if not str(path).strip():
+            raise ValueError("Export path cannot be empty.")
+
+        destination = Path(path)
+
+        if destination.exists() and destination.is_dir():
+            raise ValueError("Export path must point to a file, not a directory.")
+
+        if file_format is not None:
+            if not isinstance(file_format, str):
+                raise TypeError("file_format must be a string or None.")
+
+            selected_format = file_format.lower().lstrip(".")
+        else:
+            selected_format = destination.suffix.lower().lstrip(".")
+
+        if not selected_format:
+            raise ValueError(
+                "A file extension or an explicit file_format must be provided."
+            )
+
+        if selected_format not in self.SUPPORTED_FORMATS:
+            supported = ", ".join(sorted(self.SUPPORTED_FORMATS))
+            raise ValueError(
+                f"Unsupported export format '{selected_format}'. "
+                f"Supported formats: {supported}."
+            )
+
+        suffix = destination.suffix.lower().lstrip(".")
+
+        if suffix and suffix != selected_format:
+            raise ValueError("File extension must match the requested export format.")
+
+        if not suffix:
+            destination = destination.with_suffix(f".{selected_format}")
+
+        if not destination.parent.exists():
+            raise FileNotFoundError(
+                f"Export directory does not exist: {destination.parent}"
+            )
+
+        if not destination.parent.is_dir():
+            raise NotADirectoryError(
+                f"Export parent path is not a directory: {destination.parent}"
+            )
+
+        figure.savefig(
+            destination,
+            format=selected_format,
+            dpi=self._config.dpi,
+            transparent=transparent,
+        )
+
+        return destination
