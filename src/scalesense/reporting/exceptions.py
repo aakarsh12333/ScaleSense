@@ -1,4 +1,4 @@
-"""Exceptions raised by the ScaleSense reporting engine."""
+"""Exceptions for the ScaleSense reporting subsystem."""
 
 
 class ReportingError(Exception):
@@ -6,12 +6,16 @@ class ReportingError(Exception):
 
 
 class ReportGenerationError(ReportingError):
-    """Raised when a report cannot be generated."""
+    """Raised when report generation fails."""
 
 
 class ReportFormattingError(ReportingError):
-    """Raised when a report cannot be formatted."""
+    """Raised when report formatting fails."""
 
 
-class UnsupportedReportFormatError(ReportingError):
-    """Raised when a requested report format is unsupported."""
+class UnsupportedReportFormatError(ReportFormattingError):
+    """Raised when a report format is unsupported."""
+
+
+class ReportExportError(ReportingError):
+    """Raised when exporting a report fails."""
