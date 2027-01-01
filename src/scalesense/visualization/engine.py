@@ -94,12 +94,10 @@ class VisualizationEngine:
     def _create_figure(self) -> tuple[Figure, Axes]:
         """Create a figure and axes using the shared configuration."""
 
-        figure, axis = plt.subplots(
+        return plt.subplots(
             figsize=self._config.figsize,
             dpi=self._config.dpi,
         )
-
-        return figure, axis
 
     def _finish_figure(self, figure: Figure) -> Figure:
         """Apply final layout configuration."""
@@ -173,7 +171,6 @@ class VisualizationEngine:
             raise ValueError("Selected features must contain valid values.")
 
         figure, axis = self._create_figure()
-
         axis.boxplot(values, showmeans=True)
         axis.set_xticks(range(1, len(selected) + 1))
         axis.set_xticklabels(selected)
@@ -222,7 +219,6 @@ class VisualizationEngine:
 
         for index, feature in enumerate(selected):
             axis = axes[index // columns][index % columns]
-
             original_values = original[feature].dropna().to_numpy(dtype=np.float64)
             scaled_values = scaled[feature].dropna().to_numpy(dtype=np.float64)
 
@@ -244,7 +240,6 @@ class VisualizationEngine:
                 alpha=0.55,
                 label="After scaling",
             )
-
             axis.set_title(f"Scaling comparison: {feature}")
             axis.set_xlabel("Value")
             axis.set_ylabel("Frequency")
@@ -268,6 +263,11 @@ class VisualizationEngine:
 
         self._validate_dataframe(data)
 
+        if not isinstance(method, str):
+            raise TypeError("method must be a string.")
+
+        method = method.lower()
+
         if method not in ("pearson", "spearman", "kendall"):
             raise ValueError("method must be 'pearson', 'spearman', or 'kendall'.")
 
@@ -275,9 +275,10 @@ class VisualizationEngine:
         correlation = data.loc[:, list(selected)].corr(method=method)
 
         figure, axis = self._create_figure()
+        matrix = correlation.to_numpy(dtype=np.float64)
 
         image = axis.imshow(
-            correlation.to_numpy(dtype=np.float64),
+            matrix,
             vmin=-1.0,
             vmax=1.0,
             aspect="auto",
@@ -291,18 +292,96 @@ class VisualizationEngine:
 
         for row in range(len(selected)):
             for column in range(len(selected)):
-                value = correlation.iloc[row, column]
+                value = matrix[row, column]
+                label = f"{value:.2f}" if np.isfinite(value) else "N/A"
 
-                if pd.notna(value):
-                    axis.text(
-                        column,
-                        row,
-                        f"{value:.2f}",
-                        ha="center",
-                        va="center",
-                    )
+                axis.text(
+                    column,
+                    row,
+                    label,
+                    ha="center",
+                    va="center",
+                )
 
         figure.colorbar(image, ax=axis, label="Correlation")
+        return self._finish_figure(figure)
+
+    def plot_missing_values(
+        self,
+        data: pd.DataFrame,
+        features: Sequence[str] | None = None,
+    ) -> Figure:
+        """Plot missing-value counts and percentages for each feature."""
+
+        self._validate_dataframe(data)
+        selected = self._validate_features(data, features)
+
+        counts = data.loc[:, list(selected)].isna().sum()
+        percentages = counts / len(data) * 100
+
+        figure, axis = self._create_figure()
+        bars = axis.bar(selected, counts.to_numpy())
+
+        axis.set_title("Missing Values by Feature")
+        axis.set_xlabel("Features")
+        axis.set_ylabel("Missing Values (count)")
+        axis.set_ylim(bottom=0)
+        axis.tick_params(axis="x", rotation=45)
+
+        for bar, count, percentage in zip(
+            bars,
+            counts,
+            percentages,
+            strict=True,
+        ):
+            axis.annotate(
+                f"{count} ({percentage:.1f}%)",
+                (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                xytext=(0, 4),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+            )
+
+        if self._config.show_grid:
+            axis.grid(True, axis="y", alpha=0.3)
+
+        return self._finish_figure(figure)
+
+    def plot_missingness_matrix(
+        self,
+        data: pd.DataFrame,
+        features: Sequence[str] | None = None,
+    ) -> Figure:
+        """Visualize the positions of missing and present observations."""
+
+        self._validate_dataframe(data)
+        selected = self._validate_features(data, features)
+
+        missingness = data.loc[:, list(selected)].isna().to_numpy(dtype=np.float64)
+
+        figure, axis = self._create_figure()
+        image = axis.imshow(
+            missingness,
+            aspect="auto",
+            interpolation="nearest",
+            cmap="binary",
+            vmin=0,
+            vmax=1,
+        )
+
+        axis.set_title("Missingness Pattern")
+        axis.set_xlabel("Features")
+        axis.set_ylabel("Observation")
+        axis.set_xticks(range(len(selected)))
+        axis.set_xticklabels(selected, rotation=45, ha="right")
+
+        figure.colorbar(
+            image,
+            ax=axis,
+            ticks=[0, 1],
+            label="Missingness (0 = Present, 1 = Missing)",
+        )
 
         return self._finish_figure(figure)
 
@@ -314,14 +393,7 @@ class VisualizationEngine:
         file_format: str | None = None,
         transparent: bool = False,
     ) -> Path:
-        """Export a Matplotlib figure as PNG, SVG, or PDF.
-
-        If file_format is omitted, the format is inferred from the path
-        extension. If an explicit format is provided and the path has no
-        extension, the matching extension is appended.
-
-        The destination directory must already exist.
-        """
+        """Export a Matplotlib figure as PNG, SVG, or PDF."""
 
         if not isinstance(figure, Figure):
             raise TypeError("figure must be a matplotlib Figure instance.")
